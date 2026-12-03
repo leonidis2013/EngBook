@@ -6,6 +6,7 @@ import { styleEditor } from './page-settings.js';
 import { PALETTE } from './ink.js';
 import { importPdf } from './import.js';
 import { openSettings } from './settings-ui.js';
+import { openNewPage, createNotebook } from './newpage.js';
 
 const NB_COLORS = ['#22c3e6', '#f5a524', '#ef4444', '#22c55e', '#a78bfa', '#f472b6', '#94a3b8', '#eab308'];
 
@@ -21,7 +22,7 @@ export class Library {
       h('div', { class: 'lib-head' }, h('div', { class: 'search-wrap' }, icon('search'), this.search)),
       this.list,
       h('div', { class: 'lib-foot' },
-        h('button', { class: 'btn ghost wide', onclick: () => this.newNotebook() }, icon('plus'), 'New notebook'),
+        h('button', { class: 'btn primary wide', onclick: () => { if (!this.tree.notebooks.length) { this.newNotebook(); return; } if (this.app.narrow()) this.app.toggleSidebar(false); openNewPage(this.app); } }, icon('plus'), 'New page'),
         h('button', { class: 'lib-settings', onclick: () => { if (this.app.narrow()) this.app.toggleSidebar(false); openSettings(this.app); } }, icon('gear'), h('span', {}, 'Settings'))));
   }
 
@@ -56,14 +57,15 @@ export class Library {
     }
     const keys = [...groups.keys()].sort((a, b) => (a === '' ? -1 : b === '' ? 1 : a.localeCompare(b)));
     for (const k of keys) {
-      out.push(h('div', { class: 'lib-group' }, k || 'Notebooks'));
+      out.push(h('div', { class: 'lib-group with-action' }, h('span', {}, k || 'Notebooks'),
+        h('button', { class: 'icon-btn sm grp-add', 'aria-label': 'New notebook', title: 'New notebook', onclick: () => this.newNotebook(k) }, icon('plus'))));
       for (const nb of groups.get(k)) out.push(...this.notebookRows(nb, cur));
     }
     if (archived.length) {
       out.push(h('button', { class: 'lib-group clickable', onclick: () => this.toggle('__archive') }, `Archive (${archived.length})`));
       if (this.open.has('__archive')) for (const nb of archived) out.push(...this.notebookRows(nb, cur));
     }
-    if (!t.notebooks.length) out.push(h('p', { class: 'muted pad' }, 'No notebooks yet.'));
+    if (!t.notebooks.length) out.push(h('div', { class: 'pad stack' }, h('p', { class: 'muted' }, 'No notebooks yet.'), h('button', { class: 'btn ghost', onclick: () => this.newNotebook() }, icon('plus'), 'New notebook')));
     this.list.replaceChildren(...out);
   }
 
@@ -127,7 +129,14 @@ export class Library {
   }
 
   // ------------------------------------------------------------------ actions
-  async newNotebook() {
+  async newNotebook(stack = '') {
+    const nb = await createNotebook(this.app);
+    if (!nb) return;
+    if (stack) this.app.store.mutate('nb.update', { id: nb.id, stack });
+    openNewPage(this.app, { nbId: nb.id, sectionId: null }); // straight on to its first page
+  }
+
+  async _oldNewNotebook() {
     const name = await askText('New notebook', '', { placeholder: 'e.g. RHCC AVL, Voron, WaterBox', okLabel: 'Create' });
     if (!name) return;
     const nb = await this.app.store.mutate('nb.create', { id: uid(), name, color: NB_COLORS[this.tree.notebooks.length % NB_COLORS.length], stack: '', defaultStyle: {}, legend: [], archived: false });
@@ -144,6 +153,11 @@ export class Library {
   }
 
   async newPage(nbId, sectionId) {
+    if (this.app.narrow()) this.app.toggleSidebar(false);
+    openNewPage(this.app, { nbId, sectionId });
+  }
+
+  async _quickPage(nbId, sectionId) {
     const p = await this.app.createPage(nbId, sectionId);
     this.reveal(p); this.render();
     return p;

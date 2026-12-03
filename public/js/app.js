@@ -221,12 +221,12 @@ class App {
     if (this.narrow()) this.toggleSidebar(false);
   }
 
-  async createPage(nbId, sectionId, title = '') {
+  async createPage(nbId, sectionId, title = '', styleOverride = null) {
     const t = this.store.tree;
     const sec = t.sections.find((s) => s.id === sectionId);
     const parent = sec?.parentId ? t.sections.find((s) => s.id === sec.parentId) : null;
     const nb = t.notebooks.find((n) => n.id === nbId);
-    const pick = [sec?.defaultStyle, parent?.defaultStyle, nb?.defaultStyle].find((s) => s && Object.keys(s).length) || this.prefs.get('defaultStyle');
+    const pick = styleOverride || [sec?.defaultStyle, parent?.defaultStyle, nb?.defaultStyle].find((s) => s && Object.keys(s).length) || this.prefs.get('defaultStyle');
     const style = { ...styleOf(pick), tb: { ...(styleOf(pick).tb), drawnBy: this.prefs.get('drawnBy') || undefined, date: fmtDate(Date.now()) } };
     const page = await this.store.mutate('page.create', { id: uid(), notebookId: nbId, sectionId: sectionId || null, title, style, tags: [], pinned: false, rev: 0 });
     await this.openPage(page.id);

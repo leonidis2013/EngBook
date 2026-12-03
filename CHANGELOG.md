@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.1 — 2026-12-02
+- **New page sheet.** The big button at the bottom of the library is now **+ New page**. It opens a pop-up with previews of each kind of page (notebook default, blank, lined, engineering graph, graph 5 mm, dot, isometric, calc pad, drawing sheet, blueprint sheet, polar, semi-log, endless canvas). It also sets Letter/Tabloid, portrait/landscape, where the page goes, and an optional name. It remembers your last kind of page and defaults to the notebook you are in.
+- **New notebook** moved to the **+** next to the NOTEBOOKS heading, and is also at the bottom of the "Where" list. After you create a notebook, the New page sheet opens for its first page.
+- The "New page" rows inside empty notebooks and sections open the same sheet.
+
 ## 0.5.0 — 2026-11-24
 
 ### Changed — handwriting training rebuilt as a guided, adaptive session
