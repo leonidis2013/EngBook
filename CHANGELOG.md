@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.2 — 2026-12-02
+- **Handwriting follows the line.** A word written to the right of the last one sits on the same baseline, so a sentence no longer drifts downhill in steps. On ruled and grid pages the whole line stays on the row you started on. Going back to the left starts a new line.
+- **Steadier strokes.** Corners are now judged over a few pixels of ink, so a shaky hand is smoothed out while real corners (E, T, 4) stay sharp.
+- **Fixed:** a word could be skipped by cleanup if you started the next word before it finished. A slow, careful letter no longer splits a word in two.
+
 ## 0.5.1 — 2026-12-02
 - **New page sheet.** The big button at the bottom of the library is now **+ New page**. It opens a pop-up with previews of each kind of page (notebook default, blank, lined, engineering graph, graph 5 mm, dot, isometric, calc pad, drawing sheet, blueprint sheet, polar, semi-log, endless canvas). It also sets Letter/Tabloid, portrait/landscape, where the page goes, and an optional name. It remembers your last kind of page and defaults to the notebook you are in.
 - **New notebook** moved to the **+** next to the NOTEBOOKS heading, and is also at the bottom of the "Where" list. After you create a notebook, the New page sheet opens for its first page.

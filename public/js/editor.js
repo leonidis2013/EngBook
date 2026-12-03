@@ -56,7 +56,7 @@ export class Editor {
   get snap() { return this.prefs.get('snap'); }
 
   open(meta, doc) {
-    this.finalizeGroup();
+    this.finalizeGroup(true);
     this.meta = meta; this.doc = doc;
     this.undoStack = []; this.redoStack = [];
     this.hiddenColors.clear(); this.showOriginal = false;
@@ -69,7 +69,7 @@ export class Editor {
   }
 
   close() {
-    this.finalizeGroup();
+    this.finalizeGroup(true);
     this.saveView();
     this.meta = null; this.doc = null;
     this.empty.style.display = '';
@@ -1078,9 +1078,11 @@ export class Editor {
   trackWord(s) {
     const b = strokeBounds(s);
     const g = this.group;
-    const near = g && Date.now() - g.lastEnd < 1100 && b.minX < g.b.maxX + 40 && b.maxX > g.b.minX - 40
+    const pts = s.pts, dur = pts.length > 1 && pts[0][3] != null ? Math.max(0, pts[pts.length - 1][3] - pts[0][3]) : 0;
+    const startedAt = Date.now() - Math.min(dur, 8000); // the pause is measured to when this stroke began
+    const near = g && startedAt - g.lastEnd < 1100 && b.minX < g.b.maxX + 40 && b.maxX > g.b.minX - 40
       && b.minY < g.b.maxY + 25 && b.maxY > g.b.minY - 25;
-    if (!near) { this.finalizeGroup(); this.group = { ids: [], b: { ...b }, lastEnd: 0 }; }
+    if (!near) { this.finalizeGroup(true); this.group = { ids: [], b: { ...b }, lastEnd: 0 }; }
     const grp = this.group;
     grp.ids.push(s.id); grp.lastEnd = Date.now();
     grp.b.minX = Math.min(grp.b.minX, b.minX); grp.b.maxX = Math.max(grp.b.maxX, b.maxX);
@@ -1089,23 +1091,43 @@ export class Editor {
     this.groupTimer = setTimeout(() => this.finalizeGroup(), 1100);
   }
 
-  finalizeGroup() {
+  finalizeGroup(force = false) {
     clearTimeout(this.groupTimer);
+    // pencil already down on the next stroke: wait for it rather than dropping this word
+    if (this.cur && !force && this.group) { this.groupTimer = setTimeout(() => this.finalizeGroup(), 300); return; }
     const g = this.group; this.group = null;
-    if (!g || !this.doc || this.cur) return;
+    if (!g || !this.doc) return;
     const strokes = g.ids.map((id) => this.doc.byId.get(id)).filter((x) => x && !x.shape);
     if (!strokes.length) return;
     const cleanup = this.prefs.get('cleanup');
     const upper = this.prefs.get('lettering') === 'upper';
     const profile = this.prefs.get('hwProfile');
+    // Follow the line: a word written to the right of the last one, soon after, sits on
+    // the same baseline instead of drifting downhill. Starting back at the left = new line.
+    const gb = strokes.reduce((b, s) => { const q = strokeBounds(s); return { minX: Math.min(b.minX, q.minX), maxX: Math.max(b.maxX, q.maxX), minY: Math.min(b.minY, q.minY), maxY: Math.max(b.maxY, q.maxY) }; }, { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity });
+    const L = this.lineAnchor;
+    const rowH = gridAt(this.style, 0, gb.maxY)?.s || 32;
+    const follow = L && L.pageId === this.doc.id && Date.now() - L.t < 45000
+      && gb.minX > L.xEnd - 15 && gb.minX < L.xEnd + Math.max(160, rowH * 5)
+      && Math.abs(gb.maxY - L.rawY) < Math.max(rowH * 0.95, (gb.maxY - gb.minY) * 0.9);
+    let landed = null;
+    const alignY = (base) => {
+      let t = null;
+      if (follow) t = L.y;
+      else if (cleanup.align !== false) t = this.rowAt(base);
+      landed = t ?? base;
+      return t;
+    };
     const fixed = cleanWord(strokes.map((x) => x.pts), {
       strength: Math.max(0.35, cleanup.smooth ?? 0.5),
       upright: upper && cleanup.upright !== false,
       targetSlant: !upper && profile?.slant != null ? profile.slant : null,
       equalize: upper && cleanup.equalize !== false,
       level: cleanup.straighten !== false,
-      alignY: cleanup.align !== false ? (y) => this.rowAt(y) : null,
+      alignY,
     });
+    if (landed == null) landed = gb.maxY;
+    this.lineAnchor = { pageId: this.doc.id, y: landed, rawY: gb.maxY, xEnd: gb.maxX, t: Date.now() };
     if (!fixed) return;
     const replacements = strokes.map((s, i) => ({ ...s, id: uid(), pts: fixed[i], raw: s.raw || s.pts }));
     const ops = [...strokes.map((s) => ({ op: 'del', id: s.id })), ...replacements.map((s) => ({ op: 'add', stroke: s }))];
@@ -1126,7 +1148,7 @@ export class Editor {
   }
 
   undo() {
-    this.finalizeGroup();
+    this.finalizeGroup(true);
     const e = this.undoStack.pop();
     if (!e) return;
     this.store.pageOps(this.doc.id, e.undo);

@@ -36,12 +36,31 @@ function trimHooks(pts) {
 export function smoothPoints(pts, strength = 0.5) {
   if (!pts || pts.length < 3 || strength <= 0) return pts;
   let out = trimHooks(pts).map((p) => p.slice());
-  const passes = Math.round(1 + strength * 3);
-  const w = 0.25 + strength * 0.25;
+  // Real corners are judged over a few pixels of ink, not point to point, so a shaky
+  // hand isn't mistaken for a corner. Corner points are pinned; everything else smooths.
+  const R = 2.5 + strength * 3.5;
+  const keep = new Uint8Array(out.length);
+  for (let i = 1; i < out.length - 1; i++) {
+    let a = i - 1, d = 0;
+    while (a > 0 && d < R) { d += Math.hypot(out[a][0] - out[a - 1][0], out[a][1] - out[a - 1][1]); a--; }
+    let b = i + 1; d = 0;
+    while (b < out.length - 1 && d < R) { d += Math.hypot(out[b + 1][0] - out[b][0], out[b + 1][1] - out[b][1]); b++; }
+    if (angleAt(out[a], out[i], out[b]) < Math.PI * 0.6) keep[i] = 1;
+  }
+  // keep only the sharpest point of each run of corner points
+  for (let i = 1; i < out.length - 1; i++) if (keep[i]) {
+    let j = i; while (j + 1 < out.length - 1 && keep[j + 1]) j++;
+    let best = i, bestA = Infinity;
+    for (let q = i; q <= j; q++) { const an = angleAt(out[Math.max(0, q - 2)], out[q], out[Math.min(out.length - 1, q + 2)]); if (an < bestA) { bestA = an; best = q; } }
+    for (let q = i; q <= j; q++) keep[q] = q === best ? 1 : 0;
+    i = j;
+  }
+  const passes = Math.round(2 + strength * 4);
+  const w = 0.25 + strength * 0.2;
   for (let pass = 0; pass < passes; pass++) {
     const next = out.map((p) => p.slice());
     for (let i = 1; i < out.length - 1; i++) {
-      if (angleAt(out[i - 1], out[i], out[i + 1]) < Math.PI * 0.55) continue; // keep corners
+      if (keep[i]) continue; // keep corners
       next[i][0] = out[i][0] * (1 - 2 * w) + (out[i - 1][0] + out[i + 1][0]) * w;
       next[i][1] = out[i][1] * (1 - 2 * w) + (out[i - 1][1] + out[i + 1][1]) * w;
       if (out[i][2] != null) next[i][2] = out[i][2] * 0.5 + (out[i - 1][2] + out[i + 1][2]) * 0.25;
