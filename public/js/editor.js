@@ -973,7 +973,8 @@ export class Editor {
       shapeStroke ? h('button', { type: 'submit', class: 'btn primary' }, 'Resize the shape to this size') : null,
       h('button', { type: shapeStroke ? 'button' : 'submit', class: `btn ${shapeStroke ? 'ghost' : 'primary'}`, onclick: shapeStroke ? doLabel : null }, 'Change the label only'),
       d.text ? h('button', { type: 'button', class: 'btn ghost', onclick: () => { this.replaceObjects([d], [{ ...JSON.parse(JSON.stringify(d)), id: uid(), text: undefined }], false); finish(); } }, 'Show the measured size again') : null,
-      !shapeStroke ? h('p', { class: 'muted small' }, 'Dimensions placed by tapping a snapped shape can also resize that shape.') : null));
+      !shapeStroke ? h('p', { class: 'muted small' }, 'Dimensions placed by tapping a snapped shape can also resize that shape.') : null,
+      h('button', { type: 'button', class: 'btn ghost', onclick: finish }, 'Cancel')), { sticky: true });
     setTimeout(() => { input.focus(); input.select(); }, 30);
   }
 
@@ -1328,7 +1329,11 @@ export class Editor {
     pop.style.top = `${Math.max(8, Math.min(window.innerHeight - pop.offsetHeight - 8, r.top - 20))}px`;
     this.popover = pop;
     setTimeout(() => {
-      this._popDoc = (e) => { if (!pop.contains(e.target) && !anchor.contains(e.target)) this.closePopover(); };
+      this._popDoc = (e) => {
+        if (pop.contains(e.target) || anchor.contains(e.target)) return;
+        if (e.pointerType === 'touch' && Math.max(e.width || 0, e.height || 0) > 44) return; // resting hand
+        this.closePopover();
+      };
       document.addEventListener('pointerdown', this._popDoc);
     }, 0);
   }

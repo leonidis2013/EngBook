@@ -42,13 +42,36 @@ export function toast(msg, kind = 'info', ms = 3200) {
   setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 300); }, ms);
 }
 
-/** Show a modal. Returns { el, close }. */
-export function modal(title, body, { wide = false, onClose } = {}) {
+/**
+ * Call fn only for a deliberate tap on el: a mouse click, a Pencil tap, or a quick, small
+ * finger tap. A resting palm or hand (big contact, long press, or sliding) is ignored.
+ */
+export function onDeliberateTap(el, fn, { inside = (e) => e.target === el } = {}) {
+  let down = null;
+  const start = (e) => {
+    if (!inside(e)) { down = null; return; }
+    down = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), type: e.pointerType, big: e.pointerType === 'touch' && Math.max(e.width || 0, e.height || 0) > 44 };
+  };
+  const end = (e) => {
+    const d = down; down = null;
+    if (!d || d.id !== e.pointerId || !inside(e)) return;
+    if (d.type === 'touch' && (d.big || performance.now() - d.t > 350 || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 10)) return;
+    fn(e);
+  };
+  el.addEventListener('pointerdown', start);
+  el.addEventListener('pointerup', end);
+  el.addEventListener('pointercancel', () => { down = null; });
+  return () => { el.removeEventListener('pointerdown', start); el.removeEventListener('pointerup', end); };
+}
+
+/** Show a modal. Returns { el, close }. sticky: only the buttons close it (forms you type into). */
+export function modal(title, body, { wide = false, onClose, sticky = false } = {}) {
   const close = () => { back.remove(); onClose?.(); };
-  const back = h('div', { class: 'modal-back', onpointerdown: (e) => { if (e.target === back) close(); } },
+  const back = h('div', { class: 'modal-back' },
     h('div', { class: `modal ${wide ? 'wide' : ''}`, role: 'dialog', 'aria-label': title },
       h('div', { class: 'modal-head' }, h('h2', {}, title), h('button', { class: 'icon-btn', 'aria-label': 'Close', onclick: close, html: ICON_X })),
       h('div', { class: 'modal-body' }, body)));
+  if (!sticky) onDeliberateTap(back, close);
   document.body.append(back);
   return { el: back, close };
 }
@@ -65,7 +88,7 @@ export function askText(title, value = '', { placeholder = '', okLabel = 'Save' 
       h('div', { class: 'row end' },
         h('button', { type: 'button', class: 'btn ghost', onclick: () => finish(null) }, 'Cancel'),
         h('button', { type: 'submit', class: 'btn primary' }, okLabel)));
-    const m = modal(title, form, { onClose: () => { if (!done) { done = true; resolve(null); } } });
+    const m = modal(title, form, { sticky: true, onClose: () => { if (!done) { done = true; resolve(null); } } });
     setTimeout(() => { input.focus(); input.select(); }, 30);
   });
 }
@@ -93,7 +116,11 @@ export function menu(anchor, items) {
   el.style.left = `${Math.min(window.innerWidth - mw - 8, Math.max(8, r.left))}px`;
   el.style.top = `${r.bottom + mh + 8 > window.innerHeight ? Math.max(8, r.top - mh - 4) : r.bottom + 4}px`;
   setTimeout(() => document.addEventListener('pointerdown', onDoc, { once: false }), 0);
-  function onDoc(e) { if (!el.contains(e.target)) { closeMenus(); document.removeEventListener('pointerdown', onDoc); } }
+  function onDoc(e) {
+    if (el.contains(e.target)) return;
+    if (e.pointerType === 'touch' && Math.max(e.width || 0, e.height || 0) > 44) return; // resting hand
+    closeMenus(); document.removeEventListener('pointerdown', onDoc);
+  }
   return el;
 }
 

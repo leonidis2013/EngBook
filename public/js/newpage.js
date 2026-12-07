@@ -102,7 +102,7 @@ export function openNewPage(app, where = {}) {
       h('label', { class: 'field grow' }, h('span', {}, 'Orientation'), seg(orient, { portrait: 'Portrait', landscape: 'Landscape' }, (v) => { orient = v; drawGrid(); }))),
     h('label', { class: 'field' }, h('span', {}, 'Where'), whereSel),
     h('label', { class: 'field' }, h('span', {}, 'Name'), title),
-    h('div', { class: 'row end' }, h('button', { type: 'button', class: 'btn ghost', onclick: () => m.close() }, 'Cancel'), h('button', { type: 'submit', class: 'btn primary' }, icon('plus'), 'Create page'))), { wide: true });
+    h('div', { class: 'row end' }, h('button', { type: 'button', class: 'btn ghost', onclick: () => m.close() }, 'Cancel'), h('button', { type: 'submit', class: 'btn primary' }, icon('plus'), 'Create page'))), { wide: true, sticky: true });
 }
 
 function defaultStyleFor(app, nbId, sectionId) {

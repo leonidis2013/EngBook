@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.3 — 2026-12-07
+- **Palm-proof pop-ups.** Resting your hand on the screen no longer closes pop-ups. Tapping outside a pop-up only closes it on a quick, small tap (finger, Pencil or mouse); a resting palm is ignored. The same goes for tool menus.
+- **Typing boxes stay open.** The dimension box, the New page sheet and name prompts close only from their own buttons. The dimension box has a Cancel button.
+
 ## 0.5.2 — 2026-12-02
 - **Handwriting follows the line.** A word written to the right of the last one sits on the same baseline, so a sentence no longer drifts downhill in steps. On ruled and grid pages the whole line stays on the row you started on. Going back to the left starts a new line.
 - **Steadier strokes.** Corners are now judged over a few pixels of ink, so a shaky hand is smoothed out while real corners (E, T, 4) stay sharp.
