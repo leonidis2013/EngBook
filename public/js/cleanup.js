@@ -217,6 +217,30 @@ function clusters(strokeList) {
   return groups;
 }
 
+/**
+ * Writing or sketch? Writing is letter-sized: every stroke small and the group no taller than
+ * about a line and a half. A big stroke or a tall group is a sketch and is left as drawn.
+ * rowH: ruled-line / grid spacing in page units (null on blank pages).
+ */
+export function isWriting(strokeList, rowH = null) {
+  if (!strokeList.length) return false;
+  const L = Math.max(44, (rowH || 30) * 1.6); // tallest a letter can be
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const pts of strokeList) {
+    let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity, len = 0;
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i];
+      if (p[0] < a) a = p[0]; if (p[0] > c) c = p[0]; if (p[1] < b) b = p[1]; if (p[1] > d) d = p[1];
+      if (i) len += Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]);
+    }
+    const w = c - a, h = d - b;
+    if (h > L || w > L * 1.6) return false;           // a long line, a box, a big curve
+    if (len > 9 * Math.max(w, h, 8)) return false;    // scribbled shading / hatching
+    x0 = Math.min(x0, a); y0 = Math.min(y0, b); x1 = Math.max(x1, c); y1 = Math.max(y1, d);
+  }
+  return y1 - y0 <= L * 1.25;
+}
+
 const median = (a) => { const s = a.slice().sort((x, y) => x - y); return s.length ? s[Math.floor(s.length / 2)] : 0; };
 
 /**

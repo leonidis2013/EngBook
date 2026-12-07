@@ -35,12 +35,17 @@ class App {
     this.version = '';
     this.applyTheme();
     matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => this.applyTheme());
+    window.addEventListener('engbook:tone', (e) => { if (this.pageTone !== e.detail) { this.pageTone = e.detail; this.applyTheme(); } });
   }
 
   applyTheme() {
     const t = this.prefs.get('theme');
-    const light = t === 'light' || (t === 'auto' && matchMedia('(prefers-color-scheme: light)').matches);
+    const tone = this.pageTone;
+    const darkPage = tone === 'dark' || tone === 'blueprint';
+    // a dark or blueprint page is never framed by bright white app chrome
+    const light = !darkPage && (t === 'light' || (t === 'auto' && matchMedia('(prefers-color-scheme: light)').matches));
     document.documentElement.dataset.theme = light ? 'light' : 'dark';
+    if (darkPage) document.documentElement.dataset.tone = tone; else delete document.documentElement.dataset.tone;
     // solid status bar in the app's own top-bar colour (no translucent blur over the app)
     document.querySelectorAll('meta[name="theme-color"]').forEach((m) => { m.setAttribute('content', light ? '#ffffff' : '#13161b'); m.removeAttribute('media'); });
     this.editor?.render();

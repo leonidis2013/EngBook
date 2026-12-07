@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.5 — 2026-12-07
+- **Sketches are left alone.** Cleanup now tells writing from sketching. Writing is letter-sized: small strokes in a group no taller than about a line and a half. Long lines, boxes, big curves and shading count as a sketch: they get only the light smoothing, with no slant fix, resizing or snapping to the ruled lines. Labels next to a sketch are still cleaned.
+- **Dark pages get a dark frame.** A dark or blueprint page switches the app around it to dark (with a muted desk color), even when the iPad is in light mode. Leaving the page restores your theme.
+
 ## 0.5.4 — 2026-12-07
 - **Fixed: picking a page kind, size or orientation on iPad.** Button groups were wrapped in a label, and Safari re-tapped the first button in the group, so choices snapped back (New page sheet, Page style, Settings, Getting started).
 - **Menus:** an old menu can no longer close a new one, and a resting hand is judged the same way as on the drawing canvas (contact wider than 90 px). The Page style panel closes only from its X.

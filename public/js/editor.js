@@ -8,7 +8,7 @@ import { TOOLS, PALETTE, LINE_WEIGHTS_MM, HIGHLIGHTER_MM, UNITS_PER_INCH, UNITS_
 import { drawBackground, canvasAdapter, pageSize, styleOf, TONE_COLORS, gridAt } from './backgrounds.js';
 import { recognize, snapShape, shapePoints, snapTargets, snapPoint, snapAngle, shapeName, shapeDistance, nearestEdge } from './shapes.js';
 import { makeDim, drawDim, hitDim, dimValue, defaultOffset, formatLength, parseLength, scaleOf } from './dims.js';
-import { smoothPoints, simplify, straightenStroke, cleanWord } from './cleanup.js';
+import { smoothPoints, simplify, straightenStroke, cleanWord, isWriting } from './cleanup.js';
 import { applyOpsToDoc } from './store.js';
 import { drawImageObj } from './assets.js';
 
@@ -66,18 +66,23 @@ export class Editor {
     if (!this.restoreView()) this.fit();
     this.render();
     this.updateStrip();
+    this.toneChanged();
   }
 
   close() {
     this.finalizeGroup(true);
     this.saveView();
     this.meta = null; this.doc = null;
+    this.toneChanged();
     this.empty.style.display = '';
     this.updateStrip();
     this.render();
   }
 
-  setMeta(meta) { this.meta = meta; this.render(); }
+  setMeta(meta) { this.meta = meta; this.render(); this.toneChanged(); }
+
+  // a dark or blueprint page darkens the app around it
+  toneChanged() { window.dispatchEvent(new CustomEvent('engbook:tone', { detail: this.meta ? styleOf(this.meta.style).tone : null })); }
 
   viewKey() { return `eb.view.${this.meta?.id}`; }
   saveView() { if (this.meta) try { localStorage.setItem(this.viewKey(), JSON.stringify(this.view)); } catch {} }
@@ -1034,7 +1039,7 @@ export class Editor {
       const raw = s.pts;
       let pts = smoothPoints(simplify(s.pts, 0.45), cleanup.smooth);
       // uppercase engineering lettering: strokes that are straight runs with corners become crisp
-      if (this.prefs.get('lettering') === 'upper' && cleanup.crisp !== false && WRITING_TOOLS.has(s.tool) && !this.dimensional) pts = straightenStroke(pts, cleanup.smooth);
+      if (this.prefs.get('lettering') === 'upper' && cleanup.crisp !== false && WRITING_TOOLS.has(s.tool) && !this.dimensional && isWriting([pts], this.rowSize())) pts = straightenStroke(pts, cleanup.smooth);
       if (pts !== raw) { s.raw = raw; s.pts = pts; }
     }
     if (this.dimensional && !s.shape && s.tool !== 'highlighter') this.autoSnap(s);
@@ -1068,6 +1073,12 @@ export class Editor {
 
   // ---- word grouping for baseline straightening ----
   /** Nearest writing line for a baseline: ruled lines on lined paper, grid lines on grid pages. */
+  rowSize() {
+    const st = this.style;
+    if (['blank', 'polar', 'semilog'].includes(st.type)) return null;
+    return gridAt(st, 0, 0)?.s || null;
+  }
+
   rowAt(y) {
     const st = this.style;
     if (['blank', 'polar', 'semilog'].includes(st.type)) return null;
@@ -1101,6 +1112,7 @@ export class Editor {
     const strokes = g.ids.map((id) => this.doc.byId.get(id)).filter((x) => x && !x.shape);
     if (!strokes.length) return;
     const cleanup = this.prefs.get('cleanup');
+    if (!isWriting(strokes.map((x) => x.pts), this.rowSize())) return; // a sketch: leave it as drawn
     const upper = this.prefs.get('lettering') === 'upper';
     const profile = this.prefs.get('hwProfile');
     // Follow the line: a word written to the right of the last one, soon after, sits on
