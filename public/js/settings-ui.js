@@ -23,7 +23,7 @@ const DEFAULTS = {
   units: 'in',
   theme: 'auto',
   drawnBy: '',
-  cleanup: { on: true, smooth: 0.6, straighten: true, upright: true, equalize: true, crisp: true, align: true },
+  cleanup: { on: true, smooth: 0.6, straighten: true, upright: true, equalize: true, crisp: true, align: true, pencilSketch: true },
   lettering: 'upper',    // 'upper' = uppercase engineering lettering, 'mixed' = everyday handwriting
   snap: { on: true, grid: true, angle: true, ends: true },
   drawMode: 'free',      // 'free' = ink as drawn, 'dim' = every stroke snaps into a clean shape
@@ -82,6 +82,7 @@ function prefsPanel(app) {
     field('Tool strip side', seg(p.get('stripSide'), { left: 'Left', right: 'Right' }, (v) => { p.set('stripSide', v); app.editor.updateStrip(); }), 'Put it under your free hand.'),
     h('h3', {}, 'Handwriting cleanup'),
     h('label', { class: 'row gap toggle-row' }, h('input', { type: 'checkbox', checked: c.on, onchange: (e) => setClean({ on: e.target.checked }) }), 'Clean up handwriting as I write'),
+    h('label', { class: 'row gap toggle-row' }, h('input', { type: 'checkbox', checked: c.pencilSketch !== false, onchange: (e) => setClean({ pencilSketch: e.target.checked }) }), 'Pencil is for sketching (never cleaned up as handwriting)'),
     field('Smoothing', h('input', { type: 'range', class: 'range', min: 0, max: 1, step: 0.1, value: c.smooth, oninput: (e) => setClean({ smooth: Number(e.target.value) }) }), 'Light → Neat'),
     field('Lettering style', seg(p.get('lettering'), { upper: 'Uppercase engineering', mixed: 'Everyday handwriting' }, (v) => p.set('lettering', v)),
       'Uppercase engineering: crisp straight strokes, upright letters, even letter heights. Everyday: keeps your own slant, just steadier.'),

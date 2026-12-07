@@ -1035,11 +1035,12 @@ export class Editor {
     delete s.t0;
     this.liveLabel = null; this.snapMark = null;
     const cleanup = this.prefs.get('cleanup');
+    const sketchTool = s.tool === 'pencil' && cleanup.pencilSketch !== false; // pencil = sketching: light smoothing only
     if (!s.shape && cleanup.on && s.tool !== 'highlighter' && s.pts.length > 3) {
       const raw = s.pts;
       let pts = smoothPoints(simplify(s.pts, 0.45), cleanup.smooth);
       // uppercase engineering lettering: strokes that are straight runs with corners become crisp
-      if (this.prefs.get('lettering') === 'upper' && cleanup.crisp !== false && WRITING_TOOLS.has(s.tool) && !this.dimensional && isWriting([pts], this.rowSize())) pts = straightenStroke(pts, cleanup.smooth);
+      if (this.prefs.get('lettering') === 'upper' && cleanup.crisp !== false && WRITING_TOOLS.has(s.tool) && !this.dimensional && !sketchTool && isWriting([pts], this.rowSize())) pts = straightenStroke(pts, cleanup.smooth);
       if (pts !== raw) { s.raw = raw; s.pts = pts; }
     }
     if (this.dimensional && !s.shape && s.tool !== 'highlighter') this.autoSnap(s);
@@ -1049,7 +1050,7 @@ export class Editor {
     this.pushHistory({ undo: [{ op: 'del', id: s.id }], redo: [{ op: 'undel', id: s.id }] });
     this.drawCommitted(s);
     this.renderLive();
-    if (!s.shape && cleanup.on && WRITING_TOOLS.has(s.tool)) this.trackWord(s);
+    if (!s.shape && cleanup.on && !sketchTool && WRITING_TOOLS.has(s.tool)) this.trackWord(s);
   }
 
   eraseAt(p) {

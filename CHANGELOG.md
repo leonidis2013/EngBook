@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.5.6 — 2026-12-07
+- **Pencil is for sketching.** Pencil strokes get light smoothing only and are never cleaned up as handwriting: no slant fix, resizing or snapping to the ruled lines. Pens (fineliner, technical, redline) still clean up writing. Switch it off in Settings → Handwriting cleanup → "Pencil is for sketching".
+
 ## 0.5.5 — 2026-12-07
 - **Sketches are left alone.** Cleanup now tells writing from sketching. Writing is letter-sized: small strokes in a group no taller than about a line and a half. Long lines, boxes, big curves and shading count as a sketch: they get only the light smoothing, with no slant fix, resizing or snapping to the ruled lines. Labels next to a sketch are still cleaned.
 - **Dark pages get a dark frame.** A dark or blueprint page switches the app around it to dark (with a muted desk color), even when the iPad is in light mode. Leaving the page restores your theme.
