@@ -96,10 +96,10 @@ export function openNewPage(app, where = {}) {
   };
 
   const m = modal('New page', h('form', { class: 'stack newpage', onsubmit: (e) => { e.preventDefault(); create(); } },
-    h('label', { class: 'field' }, h('span', {}, 'Kind of page'), grid),
+    h('div', { class: 'field' }, h('span', {}, 'Kind of page'), grid),
     h('div', { class: 'row gap wrap' },
-      h('label', { class: 'field grow' }, h('span', {}, 'Size'), seg(size, { letter: 'Letter', tabloid: 'Tabloid' }, (v) => { size = v; drawGrid(); })),
-      h('label', { class: 'field grow' }, h('span', {}, 'Orientation'), seg(orient, { portrait: 'Portrait', landscape: 'Landscape' }, (v) => { orient = v; drawGrid(); }))),
+      h('div', { class: 'field grow' }, h('span', {}, 'Size'), seg(size, { letter: 'Letter', tabloid: 'Tabloid' }, (v) => { size = v; drawGrid(); })),
+      h('div', { class: 'field grow' }, h('span', {}, 'Orientation'), seg(orient, { portrait: 'Portrait', landscape: 'Landscape' }, (v) => { orient = v; drawGrid(); }))),
     h('label', { class: 'field' }, h('span', {}, 'Where'), whereSel),
     h('label', { class: 'field' }, h('span', {}, 'Name'), title),
     h('div', { class: 'row end' }, h('button', { type: 'button', class: 'btn ghost', onclick: () => m.close() }, 'Cancel'), h('button', { type: 'submit', class: 'btn primary' }, icon('plus'), 'Create page'))), { wide: true, sticky: true });

@@ -92,7 +92,7 @@ function styleChooser(app) {
     draw(value); return wrap;
   };
   const m = modal('Lettering and paper', h('div', { class: 'stack' },
-    h('label', { class: 'field' }, h('span', {}, 'Lettering style'), seg(p.get('lettering'), { upper: 'Uppercase engineering', mixed: 'Everyday handwriting' }, (v) => p.set('lettering', v))),
+    h('div', { class: 'field' }, h('span', {}, 'Lettering style'), seg(p.get('lettering'), { upper: 'Uppercase engineering', mixed: 'Everyday handwriting' }, (v) => p.set('lettering', v))),
     h('p', { class: 'muted small' }, 'Uppercase engineering lettering gets crisp strokes, upright letters and even heights.'),
     h('h3', {}, 'Default paper for new pages'),
     styleEditor(p.get('defaultStyle'), (s) => p.set('defaultStyle', s), { showTitleBlock: false }),

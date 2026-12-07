@@ -305,7 +305,7 @@ class App {
     modal('Page style', styleEditor(meta.style, (style) => {
       this.editor.setMeta({ ...this.editor.meta, style });
       save(style);
-    }), { onClose: () => { this.stylePanelOpen = false; setTimeout(() => this.onTree(), 600); } });
+    }), { sticky: true, onClose: () => { this.stylePanelOpen = false; setTimeout(() => this.onTree(), 600); } });
   }
 
   openPageMenu(anchor) {

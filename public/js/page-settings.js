@@ -17,7 +17,7 @@ function seg(value, options, onChange) {
   return wrap;
 }
 
-const field = (label, control) => h('label', { class: 'field' }, h('span', {}, label), control);
+const field = (label, control) => h((['INPUT', 'SELECT', 'TEXTAREA'].includes(control?.tagName) ? 'label' : 'div'), { class: 'field' }, h('span', {}, label), control);
 
 /** Render a style editor. onChange receives the full new style object. */
 export function styleEditor(style, onChange, { showTitleBlock = true } = {}) {

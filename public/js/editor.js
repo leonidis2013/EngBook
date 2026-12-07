@@ -1,7 +1,7 @@
 // EngBook — the page editor: canvas rendering, Apple Pencil input, finger gestures,
 // tools, eraser, undo/redo, cleanup and the tool wheel.
 // Copyright (c) 2026 Jerod Ulicki
-import { h, uid, toast, modal } from './util.js';
+import { h, uid, toast, modal, isPalm } from './util.js';
 import { icon } from './icons.js';
 import { TOOLS, PALETTE, LINE_WEIGHTS_MM, HIGHLIGHTER_MM, UNITS_PER_INCH, UNITS_PER_MM,
   drawStroke, drawLiveStroke, strokeBounds, hitStroke, renderOrder, displayColor, invalidate } from './ink.js';
@@ -1331,7 +1331,7 @@ export class Editor {
     setTimeout(() => {
       this._popDoc = (e) => {
         if (pop.contains(e.target) || anchor.contains(e.target)) return;
-        if (e.pointerType === 'touch' && Math.max(e.width || 0, e.height || 0) > 44) return; // resting hand
+        if (isPalm(e)) return; // resting hand
         this.closePopover();
       };
       document.addEventListener('pointerdown', this._popDoc);

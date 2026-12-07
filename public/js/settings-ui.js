@@ -48,7 +48,7 @@ export class Prefs extends EventTarget {
   }
 }
 
-const field = (label, control, hint) => h('label', { class: 'field' }, h('span', {}, label), control, hint ? h('small', { class: 'muted' }, hint) : null);
+const field = (label, control, hint) => h((['INPUT', 'SELECT', 'TEXTAREA'].includes(control?.tagName) ? 'label' : 'div'), { class: 'field' }, h('span', {}, label), control, hint ? h('small', { class: 'muted' }, hint) : null);
 const seg = (value, options, onChange) => {
   const wrap = h('div', { class: 'seg' });
   const draw = (v) => wrap.replaceChildren(...Object.entries(options).map(([k, l]) => h('button', { type: 'button', class: String(k) === String(v) ? 'on' : '', onclick: () => { onChange(k); draw(k); } }, l)));

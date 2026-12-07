@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.4 — 2026-12-07
+- **Fixed: picking a page kind, size or orientation on iPad.** Button groups were wrapped in a label, and Safari re-tapped the first button in the group, so choices snapped back (New page sheet, Page style, Settings, Getting started).
+- **Menus:** an old menu can no longer close a new one, and a resting hand is judged the same way as on the drawing canvas (contact wider than 90 px). The Page style panel closes only from its X.
+
 ## 0.5.3 — 2026-12-07
 - **Palm-proof pop-ups.** Resting your hand on the screen no longer closes pop-ups. Tapping outside a pop-up only closes it on a quick, small tap (finger, Pencil or mouse); a resting palm is ignored. The same goes for tool menus.
 - **Typing boxes stay open.** The dimension box, the New page sheet and name prompts close only from their own buttons. The dimension box has a Cancel button.

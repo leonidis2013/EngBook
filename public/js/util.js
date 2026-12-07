@@ -46,11 +46,14 @@ export function toast(msg, kind = 'info', ms = 3200) {
  * Call fn only for a deliberate tap on el: a mouse click, a Pencil tap, or a quick, small
  * finger tap. A resting palm or hand (big contact, long press, or sliding) is ignored.
  */
+export const PALM_PX = 90; // contact wider than this is a resting hand (same rule as the drawing canvas)
+export const isPalm = (e) => e.pointerType === 'touch' && Math.max(e.width || 0, e.height || 0) > PALM_PX;
+
 export function onDeliberateTap(el, fn, { inside = (e) => e.target === el } = {}) {
   let down = null;
   const start = (e) => {
     if (!inside(e)) { down = null; return; }
-    down = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), type: e.pointerType, big: e.pointerType === 'touch' && Math.max(e.width || 0, e.height || 0) > 44 };
+    down = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), type: e.pointerType, big: isPalm(e) };
   };
   const end = (e) => {
     const d = down; down = null;
@@ -115,16 +118,17 @@ export function menu(anchor, items) {
   const mw = el.offsetWidth, mh = el.offsetHeight;
   el.style.left = `${Math.min(window.innerWidth - mw - 8, Math.max(8, r.left))}px`;
   el.style.top = `${r.bottom + mh + 8 > window.innerHeight ? Math.max(8, r.top - mh - 4) : r.bottom + 4}px`;
-  setTimeout(() => document.addEventListener('pointerdown', onDoc, { once: false }), 0);
-  function onDoc(e) {
-    if (el.contains(e.target)) return;
-    if (e.pointerType === 'touch' && Math.max(e.width || 0, e.height || 0) > 44) return; // resting hand
-    closeMenus(); document.removeEventListener('pointerdown', onDoc);
-  }
+  const onDoc = (e) => {
+    if (el.contains(e.target) || isPalm(e)) return; // taps in the menu, or a resting hand
+    closeMenus();
+  };
+  el._off = () => document.removeEventListener('pointerdown', onDoc, true);
+  setTimeout(() => { if (el.isConnected) document.addEventListener('pointerdown', onDoc, true); }, 0);
   return el;
 }
 
-export function closeMenus() { $$('.menu').forEach((m) => m.remove()); }
+// closing a menu always removes its outside-tap listener, so an old menu can never close a new one
+export function closeMenus() { $$('.menu').forEach((m) => { m._off?.(); m.remove(); }); }
 
 export function fmtDate(ms) {
   if (!ms) return '';
