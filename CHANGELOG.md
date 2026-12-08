@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.7 — 2026-12-07
+- **Batched sync.** Strokes are saved on the device the moment you lift the pencil, then sent to the server in batches: after 4 quiet seconds, at least every 20 s while you keep drawing, and right away when you leave a page, switch apps or lock the iPad. New pages, renames and moves still go almost at once.
+- **Calmer status.** The top bar shows **Saved** (gray) while changes wait to send and **Synced** (green) once they're on the server. **Offline** or **Can't reach server** only appears after the server has been unreachable for a full minute. It keeps retrying every 5 s and catches up on its own.
+
 ## 0.5.6 — 2026-12-07
 - **Pencil is for sketching.** Pencil strokes get light smoothing only and are never cleaned up as handwriting: no slant fix, resizing or snapping to the ruled lines. Pens (fineliner, technical, redline) still clean up writing. Switch it off in Settings → Handwriting cleanup → "Pencil is for sketching".
 

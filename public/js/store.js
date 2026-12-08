@@ -73,6 +73,9 @@ export class Store extends EventTarget {
     this.docs = new Map();      // open page docs
     this.flushing = false;
     this.retryTimer = null;
+    this.flushTimer = null;      // batched sending of stroke changes
+    this.firstQueuedAt = 0;
+    this.failingSince = 0;       // when the server stopped answering (0 = fine)
   }
 
   emit(type, detail) { this.dispatchEvent(new CustomEvent(type, { detail })); }
@@ -82,16 +85,34 @@ export class Store extends EventTarget {
     const cached = await idb(this.db, 'kv', 'readonly', (s) => reqP(s.get('tree')));
     if (cached) this.tree = cached;
     this.pending = await idb(this.db, 'outbox', 'readonly', (s) => reqP(s.count()));
-    window.addEventListener('online', () => { this.setStatus(); this.flush(); this.refreshTree(); });
-    window.addEventListener('offline', () => this.setStatus('offline'));
+    window.addEventListener('online', () => { this.flushNow(); this.refreshTree(); });
+    window.addEventListener('offline', () => this.markFailing());
+    // send anything waiting before the iPad puts the app to sleep or the tab closes
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') this.flushNow(); });
+    window.addEventListener('pagehide', () => this.flushNow());
     this.setStatus();
   }
 
-  setStatus(forced) {
-    const s = forced || (!navigator.onLine ? 'offline' : this.pending ? 'pending' : 'synced');
-    if (s !== this.status) { this.status = s; }
-    this.emit('status', { status: this.status, pending: this.pending });
+  /**
+   * Status shown in the top bar. Changes are always saved on the device first, so waiting
+   * to send them is normal and shown quietly. Offline / Retrying only appears once the
+   * server has been unreachable for a full minute.
+   */
+  setStatus() {
+    const LOST_AFTER = 60000;
+    const lost = this.failingSince && Date.now() - this.failingSince >= LOST_AFTER;
+    let s;
+    if (lost) s = navigator.onLine ? 'error' : 'offline';
+    else if (this.pending) s = 'local';
+    else s = 'synced';
+    this.status = s;
+    this.emit('status', { status: s, pending: this.pending });
+    clearTimeout(this.lostTimer);
+    if (this.failingSince && !lost) this.lostTimer = setTimeout(() => this.setStatus(), LOST_AFTER - (Date.now() - this.failingSince) + 50);
   }
+
+  markFailing() { if (!this.failingSince) this.failingSince = Date.now(); this.setStatus(); }
+  markOk() { if (this.failingSince) { this.failingSince = 0; } }
 
   // ---------------- tree ----------------
   async saveTree() { await idb(this.db, 'kv', 'readwrite', (s) => s.put(this.tree, 'tree')); }
@@ -216,6 +237,7 @@ export class Store extends EventTarget {
   }
 
   closePage(id) {
+    if (this.pending) this.flushNow();
     const doc = this.docs.get(id);
     if (doc) { clearTimeout(doc._saveT); idb(this.db, 'pages', 'readwrite', (s) => s.put({ id: doc.id, strokes: doc.strokes, rev: doc.rev })).catch(() => {}); }
     this.docs.delete(id);
@@ -227,8 +249,20 @@ export class Store extends EventTarget {
     await idb(this.db, 'outbox', 'readwrite', (s) => s.add(entry));
     this.pending++;
     this.setStatus();
-    this.flush();
+    if (entry.type === 'ops') this.scheduleFlush(); // strokes go in batches
+    else this.scheduleFlush(300);                   // new pages, renames, moves: almost at once
   }
+
+  /** Send queued changes after a few quiet seconds, and at least every 20 s while you keep drawing. */
+  scheduleFlush(quiet = 4000) {
+    const now = Date.now();
+    if (!this.firstQueuedAt) this.firstQueuedAt = now;
+    const wait = Math.max(0, Math.min(quiet, this.firstQueuedAt + 20000 - now));
+    clearTimeout(this.flushTimer);
+    this.flushTimer = setTimeout(() => this.flushNow(), wait);
+  }
+
+  flushNow() { clearTimeout(this.flushTimer); this.firstQueuedAt = 0; return this.flush(); }
 
   async flush() {
     if (this.flushing || !this.db) return;
@@ -263,11 +297,12 @@ export class Store extends EventTarget {
             await api(entry.method, entry.path, entry.body);
           }
         } catch (e) {
-          if (e.status === 0 || e.status >= 500 || e.status === 429) { this.scheduleRetry(); this.setStatus(e.status === 0 ? 'offline' : 'error'); return; }
+          if (e.status === 0 || e.status >= 500 || e.status === 429) { this.scheduleRetry(); this.markFailing(); return; }
           if (e.status === 401) { this.emit('auth'); return; }
           console.warn('[engbook] dropped change', entry, e);
           this.emit('dropped', { entry, error: e.message });
         }
+        this.markOk();
         await idb(this.db, 'outbox', 'readwrite', (s) => { for (const q of seqs) s.delete(q); });
         this.pending = Math.max(0, this.pending - seqs.length);
         this.setStatus();
@@ -284,14 +319,16 @@ export class Store extends EventTarget {
 
   handleError(e) {
     if (e instanceof ApiError && e.status === 401) this.emit('auth');
-    else if (e instanceof ApiError && e.status === 0) this.setStatus('offline');
+    else if (e instanceof ApiError && e.status === 0) this.markFailing();
   }
 
   // ---------------- live events ----------------
   connectEvents() {
     if (this.es) this.es.close();
     this.es = new EventSource('/api/events');
+    this.es.onerror = () => this.markFailing();
     this.es.onopen = () => {
+      this.markOk(); this.setStatus();
       this.refreshTree();
       for (const id of this.docs.keys()) this.syncPage(id);
       this.flush();

@@ -409,3 +409,6 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 /* v0.5.5 dark and blueprint pages get a muted desk around them */
 [data-tone="dark"] { --desk: #050608; }
 [data-tone="blueprint"] { --desk: #06121f; }
+
+/* v0.5.7 quiet sync: saved on the device, waiting to send */
+.sync[data-status="local"] .light { background: var(--muted); box-shadow: 0 0 0 3px rgba(138, 147, 160, 0.15); }

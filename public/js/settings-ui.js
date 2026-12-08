@@ -163,7 +163,7 @@ function dataPanel(app) {
   return h('div', { class: 'stack' },
     h('h3', {}, 'Export'),
     h('p', { class: 'muted' }, 'Everything (notebooks, sections, pages and ink) as one JSON file.'),
-    h('a', { class: 'btn ghost', href: '/api/export', download: true }, 'Download full export'),
+    h('a', { class: 'btn ghost', href: '/api/export', download: true, onclick: () => app.store.flushNow() }, 'Download full export'),
     h('h3', {}, 'Printing'),
     h('p', { class: 'muted' }, 'Print this once to check your printer is set to 100% so grids measure true.'),
     h('button', { class: 'btn ghost', onclick: () => printTestRuler() }, 'Print test ruler'),

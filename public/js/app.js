@@ -154,7 +154,8 @@ class App {
 
   showStatus({ status, pending }) {
     this.syncEl.dataset.status = status;
-    this.syncEl.querySelector('.sync-label').textContent = { synced: 'Synced', pending: `Saving ${pending}`, offline: pending ? `Offline · ${pending}` : 'Offline', error: 'Retrying' }[status] || status;
+    this.syncEl.querySelector('.sync-label').textContent = { synced: 'Synced', local: 'Saved', offline: pending ? `Offline · ${pending} waiting` : 'Offline', error: pending ? `Can't reach server · ${pending} waiting` : "Can't reach server" }[status] || status;
+    this.syncEl.title = status === 'local' ? 'Saved on this device; sending to the server shortly' : status === 'synced' ? 'Everything is on the server' : 'Saved on this device. Sync has been lost for over a minute; it will keep retrying.';
   }
 
   onTree() {
