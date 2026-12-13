@@ -1398,10 +1398,13 @@ function spread(pts) {
   const c = centroid(pts);
   return pts.reduce((a, p) => a + Math.hypot(p.x - c.x, p.y - c.y), 0) / pts.length * 2;
 }
+/** Short message over the page. Stays long enough to read: ~1.2 s for "Undo", up to ~4 s for a sentence. */
 function flash(host, text) {
-  const f = h('div', { class: 'flash mono' }, text);
+  host.querySelectorAll('.flash').forEach((x) => x.remove()); // a new message replaces the last one
+  const ms = Math.round(Math.min(4000, Math.max(1200, 900 + String(text).length * 55)));
+  const f = h('div', { class: 'flash mono', style: { animationDuration: `${ms}ms` } }, text);
   host.append(f);
-  setTimeout(() => f.remove(), 700);
+  setTimeout(() => f.remove(), ms);
 }
 
 function pointInPoly(p, poly) {

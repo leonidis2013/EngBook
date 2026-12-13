@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.5.9 — 2026-12-13
+- **Readable mode messages.** The messages over the page (Snap on/off, Dimension, Dimensional/Freestyle, Undo, shape names) stay up long enough to read: about 1.2 s for a word, up to 4 s for a sentence, instead of 0.7 s. A new message replaces the last one instead of stacking.
+
 ## 0.5.8 — 2026-12-13
 - **Room for the iPad window buttons.** In iPadOS 26, a home-screen web app running in a window or Split View gets close / minimize / full-screen buttons drawn over its top-left corner, and Safari doesn't tell web pages about them. EngBook now spots that case and moves the menu button and logo to the right of them. In full screen nothing changes. If the detection is wrong, set it yourself in Settings → Pencil and touch → "Room for iPad window buttons" (Auto / Always / Never).
 
