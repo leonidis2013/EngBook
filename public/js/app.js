@@ -34,8 +34,28 @@ class App {
     this.currentPageId = null;
     this.version = '';
     this.applyTheme();
+    this.updateWindowControls();
+    addEventListener('resize', () => this.updateWindowControls());
     matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => this.applyTheme());
     window.addEventListener('engbook:tone', (e) => { if (this.pageTone !== e.detail) { this.pageTone = e.detail; this.applyTheme(); } });
+  }
+
+  /**
+   * iPadOS 26 draws close / minimize / full-screen buttons over the top-left corner of a
+   * home-screen web app whenever it runs in a window or Split View, and gives web pages no
+   * way to know it. Leave room for them in that case. Settings can force it on or off.
+   */
+  updateWindowControls() {
+    const mode = this.prefs.get('winControls') || 'auto';
+    let on = mode === 'on';
+    if (mode === 'auto') {
+      const ipad = /iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+      const standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+      const long = Math.max(screen.width, screen.height), short = Math.min(screen.width, screen.height);
+      const fullScreen = innerWidth >= long - 2 || (innerWidth >= short - 2 && innerHeight >= long - 120);
+      on = ipad && standalone && !fullScreen;
+    }
+    document.documentElement.classList.toggle('winctl', on);
   }
 
   applyTheme() {

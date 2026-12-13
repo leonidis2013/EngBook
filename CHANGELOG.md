@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.5.8 — 2026-12-13
+- **Room for the iPad window buttons.** In iPadOS 26, a home-screen web app running in a window or Split View gets close / minimize / full-screen buttons drawn over its top-left corner, and Safari doesn't tell web pages about them. EngBook now spots that case and moves the menu button and logo to the right of them. In full screen nothing changes. If the detection is wrong, set it yourself in Settings → Pencil and touch → "Room for iPad window buttons" (Auto / Always / Never).
+
 ## 0.5.7 — 2026-12-07
 - **Batched sync.** Strokes are saved on the device the moment you lift the pencil, then sent to the server in batches: after 4 quiet seconds, at least every 20 s while you keep drawing, and right away when you leave a page, switch apps or lock the iPad. New pages, renames and moves still go almost at once.
 - **Calmer status.** The top bar shows **Saved** (gray) while changes wait to send and **Synced** (green) once they're on the server. **Offline** or **Can't reach server** only appears after the server has been unreachable for a full minute. It keeps retrying every 5 s and catches up on its own.

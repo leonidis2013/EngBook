@@ -79,6 +79,8 @@ function prefsPanel(app) {
     h('h3', {}, 'Pencil and touch'),
     field('Finger drawing', seg(p.v.fingerDraw == null ? 'auto' : p.v.fingerDraw ? 'on' : 'off', { auto: 'Auto (phones)', on: 'On', off: 'Off' },
       (v) => { p.set('fingerDraw', v === 'auto' ? null : v === 'on'); app.editor.buildStrip(); }), 'Adds a move / draw switch to the tool strip. With Apple Pencil, fingers always move and zoom.'),
+    field('Room for iPad window buttons', seg(p.get('winControls') || 'auto', { auto: 'Auto', on: 'Always', off: 'Never' }, (v) => { p.set('winControls', v); app.updateWindowControls(); }),
+      'In a window or Split View, iPadOS puts close / minimize buttons over the top-left corner. Auto leaves room for them when needed.'),
     field('Tool strip side', seg(p.get('stripSide'), { left: 'Left', right: 'Right' }, (v) => { p.set('stripSide', v); app.editor.updateStrip(); }), 'Put it under your free hand.'),
     h('h3', {}, 'Handwriting cleanup'),
     h('label', { class: 'row gap toggle-row' }, h('input', { type: 'checkbox', checked: c.on, onchange: (e) => setClean({ on: e.target.checked }) }), 'Clean up handwriting as I write'),
