@@ -4,7 +4,7 @@
 import { h, uid, toast, modal, isPalm } from './util.js';
 import { icon } from './icons.js';
 import { TOOLS, PALETTE, LINE_WEIGHTS_MM, HIGHLIGHTER_MM, UNITS_PER_INCH, UNITS_PER_MM,
-  drawStroke, drawLiveStroke, strokeBounds, hitStroke, renderOrder, displayColor, invalidate } from './ink.js';
+  drawStroke, drawLiveStroke, strokeBounds, hitStroke, renderOrder, displayColor, invalidate, isHighlighter, HIGHLIGHT_ALPHA, straightenHighlight } from './ink.js';
 import { drawBackground, canvasAdapter, pageSize, styleOf, TONE_COLORS, gridAt } from './backgrounds.js';
 import { recognize, snapShape, shapePoints, snapTargets, snapPoint, snapAngle, shapeName, shapeDistance, nearestEdge } from './shapes.js';
 import { makeDim, drawDim, hitDim, dimValue, defaultOffset, formatLength, parseLength, scaleOf } from './dims.js';
@@ -224,12 +224,24 @@ export class Editor {
     const g = canvasAdapter(ctx, tone, z, style.grid ?? 1);
     drawBackground(g, style, vis, z, this.pageInfo);
     g.flush();
-    for (const s of renderOrder(this.doc.strokes)) {
-      if (this.hiddenColors.has(s.color) || this.dragHide?.has(s.id)) continue;
+    const shown = renderOrder(this.doc.strokes).filter((s) => {
+      if (this.hiddenColors.has(s.color) || this.dragHide?.has(s.id)) return false;
       const b = strokeBounds(s);
-      if (b.maxX < vis.x0 || b.minX > vis.x1 || b.maxY < vis.y0 || b.minY > vis.y1) continue;
-      this.paint(ctx, s);
+      return !(b.maxX < vis.x0 || b.minX > vis.x1 || b.maxY < vis.y0 || b.minY > vis.y1);
+    });
+    const hl = shown.filter(isHighlighter);
+    for (const s of shown) if (s.kind === 'image') this.paint(ctx, s);
+    if (hl.length) {
+      // highlighters: solid on their own layer, then laid down see-through in one go
+      const off = this._hlLayer || (this._hlLayer = document.createElement('canvas'));
+      if (off.width !== this.base.width || off.height !== this.base.height) { off.width = this.base.width; off.height = this.base.height; }
+      const o = off.getContext('2d');
+      o.setTransform(1, 0, 0, 1, 0, 0); o.clearRect(0, 0, off.width, off.height);
+      o.setTransform(ctx.getTransform());
+      for (const s of hl) drawStroke(o, s, { tone: this.tone, showOriginal: this.showOriginal, opaque: true });
+      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = HIGHLIGHT_ALPHA; ctx.drawImage(off, 0, 0); ctx.restore();
     }
+    for (const s of shown) if (s.kind !== 'image' && !isHighlighter(s)) this.paint(ctx, s);
     ctx.restore();
     this.updateReadout();
   }
@@ -282,7 +294,11 @@ export class Editor {
     if (this.cur && this.preview && !this.cur.shape) {
       ctx.globalAlpha = 0.22; drawLiveStroke(ctx, { ...this.cur, opacity: 0.22 }, this.tone); ctx.globalAlpha = 1;
       drawLiveStroke(ctx, { ...this.cur, pts: this.preview.pts }, this.tone);
+    } else if (this.cur && isHighlighter(this.cur)) {
+      // draw the live highlight solid and fade the whole layer, so it looks the same as when it lands
+      drawLiveStroke(ctx, { ...this.cur, opacity: 1 }, this.tone, this.predicted);
     } else if (this.cur) drawLiveStroke(ctx, this.cur, this.tone, this.cur.shape ? null : this.predicted);
+    this.live.style.opacity = this.cur && isHighlighter(this.cur) && !this.preview ? String(HIGHLIGHT_ALPHA) : '';
     if (this.dimDraft?.dim) this.paint(ctx, this.dimDraft.dim);
     if (this.dragSel && this.sel) {
       ctx.translate(this.dragSel.dx, this.dragSel.dy);
@@ -1042,6 +1058,12 @@ export class Editor {
       // uppercase engineering lettering: strokes that are straight runs with corners become crisp
       if (this.prefs.get('lettering') === 'upper' && cleanup.crisp !== false && WRITING_TOOLS.has(s.tool) && !this.dimensional && !sketchTool && isWriting([pts], this.rowSize())) pts = straightenStroke(pts, cleanup.smooth);
       if (pts !== raw) { s.raw = raw; s.pts = pts; }
+    }
+    if (s.tool === 'highlighter' && !s.shape) {
+      // a highlight along a line becomes an even band, centred on the text row on ruled pages
+      const rowCenter = (y) => { const g = this.rowSize() && gridAt(this.style, 0, y + this.rowSize() / 2); return g && Math.abs(g.y - g.s / 2 - y) < g.s * 0.6 ? g.y - g.s / 2 : null; };
+      const st = straightenHighlight(s, rowCenter);
+      if (st) { s.raw = s.pts; s.pts = st; }
     }
     if (this.dimensional && !s.shape && s.tool !== 'highlighter') this.autoSnap(s);
     this.preview = null;

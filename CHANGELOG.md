@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.10 — 2026-12-20
+- **Clean highlighting.** A highlight drawn along a line becomes an even, straight band when you lift the pencil. On ruled pages it is centered on the line of text, so it doesn't spill into the lines above and below. Circles, scribbles and curves stay as drawn. Undo, or "show original", brings back what you drew.
+- **No dark spots.** Highlighters are painted solid on their own layer and laid on see-through in one go, so wobbles, overlaps and two highlights crossing never stack up darker. The highlight you're drawing looks the same as it will when it lands.
+
 ## 0.5.9 — 2026-12-13
 - **Readable mode messages.** The messages over the page (Snap on/off, Dimension, Dimensional/Freestyle, Undo, shape names) stay up long enough to read: about 1.2 s for a word, up to 4 s for a sentence, instead of 0.7 s. A new message replaces the last one instead of stacking.
 

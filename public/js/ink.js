@@ -130,10 +130,10 @@ function chiselPath(sink, stroke, extra) {
   pts.forEach((p, i) => (i ? sink.lineTo(p[0], p[1]) : sink.moveTo(p[0], p[1])));
 }
 
-function fillStroke(ctx, stroke, path, tone, extra) {
+function fillStroke(ctx, stroke, path, tone, extra, opaque = false) {
   const tool = TOOLS[stroke.tool] || TOOLS.fineliner;
   const color = displayColor(stroke.color, tone);
-  ctx.globalAlpha = stroke.opacity ?? tool.opacity;
+  ctx.globalAlpha = opaque ? 1 : (stroke.opacity ?? tool.opacity);
   if (tool.chisel) {
     const p = new Path2D(); chiselPath(p, stroke, extra);
     ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = (stroke.width || 5) * UNITS_PER_MM; ctx.lineCap = 'butt'; ctx.lineJoin = 'round';
@@ -145,8 +145,44 @@ function fillStroke(ctx, stroke, path, tone, extra) {
   ctx.globalAlpha = 1;
 }
 
-export function drawStroke(ctx, stroke, { tone = 'paper', showOriginal = false } = {}) {
-  fillStroke(ctx, stroke, strokePath(stroke, showOriginal), tone);
+export function drawStroke(ctx, stroke, { tone = 'paper', showOriginal = false, opaque = false } = {}) {
+  fillStroke(ctx, stroke, strokePath(stroke, showOriginal), tone, null, opaque);
+}
+
+/** Highlighters are painted solid on their own layer, then laid on see-through, so overlaps never stack darker. */
+export const isHighlighter = (s) => !!(TOOLS[s.tool] || {}).chisel && s.kind !== 'dim' && s.kind !== 'image';
+export const HIGHLIGHT_ALPHA = TOOLS.highlighter.opacity;
+
+/**
+ * Straighten a highlight drawn along a line of text into an even band.
+ * rowCenter(y) -> centre of the text row near y, or null. Returns new points, or null to leave it.
+ */
+export function straightenHighlight(stroke, rowCenter) {
+  const pts = stroke.pts;
+  if (pts.length < 3) return null;
+  const a = pts[0], b = pts[pts.length - 1];
+  const dx = b[0] - a[0], dy = b[1] - a[1], chord = Math.hypot(dx, dy);
+  const width = (stroke.width || 5) * UNITS_PER_MM;
+  if (chord < width * 1.5) return null;
+  let len = 0, dev = 0;
+  for (let i = 0; i < pts.length; i++) {
+    if (i) len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+    dev = Math.max(dev, Math.abs((pts[i][0] - a[0]) * dy - (pts[i][1] - a[1]) * dx) / chord);
+  }
+  // a scribble, a circle or a curve stays as drawn
+  if (dev > width * 1.6 || len > chord * 1.6) return null;
+  const angle = Math.atan2(dy, dx);
+  const flat = Math.abs(Math.sin(angle)) < 0.14; // within ~8° of level: make it level
+  if (flat) {
+    const ys = pts.map((p) => p[1]).sort((m, n) => m - n), mid = ys[ys.length >> 1];
+    let y = mid;
+    const c = rowCenter?.(mid);
+    if (c != null) y = c;
+    const xs = pts.map((p) => p[0]);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs);
+    return [[x0, y, 0.5, a[3]], [x1, y, 0.5, b[3]]];
+  }
+  return [[a[0], a[1], 0.5, a[3]], [b[0], b[1], 0.5, b[3]]];
 }
 
 // Draw a stroke that is still being written (no caching).
