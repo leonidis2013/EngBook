@@ -130,6 +130,16 @@ export function menu(anchor, items) {
 // closing a menu always removes its outside-tap listener, so an old menu can never close a new one
 export function closeMenus() { $$('.menu').forEach((m) => { m._off?.(); m.remove(); }); }
 
+/**
+ * Fill in a notebook's default page name. Tokens: {date} {n} (page number in the notebook)
+ * {notebook} {section}. "Sermon notes {date}" -> "Sermon notes 2026-12-20".
+ */
+export function expandPageTitle(pattern, { notebook = '', section = '', n = 1, at = Date.now() } = {}) {
+  if (!pattern) return '';
+  return pattern.replace(/\{(date|n|notebook|section)\}/gi, (_, k) => ({ date: fmtDate(at), n: String(n), notebook, section }[k.toLowerCase()]))
+    .replace(/\s*[·\-–—|]\s*$/, '').replace(/\s{2,}/g, ' ').trim();
+}
+
 export function fmtDate(ms) {
   if (!ms) return '';
   const d = new Date(ms);

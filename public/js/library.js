@@ -1,6 +1,6 @@
 // EngBook — library: notebooks → sections → sub-sections → pages.
 // Copyright (c) 2026 Jerod Ulicki
-import { h, askText, confirmBox, menu, modal, fmtDate, uid, toast } from './util.js';
+import { h, askText, confirmBox, menu, modal, fmtDate, uid, toast , expandPageTitle } from './util.js';
 import { icon } from './icons.js';
 import { styleEditor } from './page-settings.js';
 import { PALETTE } from './ink.js';
@@ -174,6 +174,7 @@ export class Library {
       { label: 'Cover color', onClick: () => this.pickColor(nb) },
       { label: 'Group (stack)', onClick: async () => { const v = await askText('Group this notebook under', nb.stack, { placeholder: 'e.g. Church, Home, Projects (blank for none)' }); if (v !== null) s.mutate('nb.update', { id: nb.id, stack: v }); } },
       { label: 'Default page style', onClick: () => this.editDefaultStyle('nb', nb) },
+      { label: 'Default page name', onClick: () => this.editPageTitle(nb) },
       { label: 'Color legend', onClick: () => this.editLegend(nb) },
       '-',
       { label: 'Print / Save as PDF', onClick: () => this.app.printNotebook(nb.id) },
@@ -212,6 +213,26 @@ export class Library {
         if (await confirmBox('Delete page?', `"${pageTitle(p)}" will be deleted.`)) { s.mutate('page.delete', { id: p.id }); if (p.id === this.app.currentPageId) this.app.pageDeleted(); }
       } },
     ]);
+  }
+
+  editPageTitle(nb) {
+    const input = h('input', { class: 'input', value: nb.pageTitle || '', placeholder: 'e.g. Sermon notes {date}', maxlength: 120 });
+    const example = h('p', { class: 'muted small mono' });
+    const tokens = ['{date}', '{n}', '{section}', '{notebook}'];
+    const show = () => {
+      const v = input.value.trim();
+      example.textContent = v ? `Next page: ${expandPageTitle(v, { notebook: nb.name, section: 'Section', n: this.tree.pages.filter((p) => p.notebookId === nb.id).length + 1 })}` : `Blank: new pages show as "Untitled · ${fmtDate(Date.now())}"`;
+    };
+    input.addEventListener('input', show); show();
+    const insert = (tk) => { const a = input.selectionStart ?? input.value.length, b = input.selectionEnd ?? a; input.value = input.value.slice(0, a) + tk + input.value.slice(b); input.focus(); input.setSelectionRange(a + tk.length, a + tk.length); show(); };
+    const save = (v) => { this.app.store.mutate('nb.update', { id: nb.id, pageTitle: v }); m.close(); toast(v ? 'Default page name saved' : 'Default page name cleared'); };
+    const m = modal(`Default page name · ${nb.name}`, h('form', { class: 'stack', onsubmit: (e) => { e.preventDefault(); save(input.value.trim()); } },
+      input,
+      h('div', { class: 'row gap wrap' }, ...tokens.map((tk) => h('button', { type: 'button', class: 'btn ghost sm mono', onclick: () => insert(tk) }, tk))),
+      h('p', { class: 'muted small' }, '{date} today · {n} page number in this notebook · {section} section name · {notebook} notebook name. You can still type a different name when you make a page.'),
+      example,
+      h('div', { class: 'row end' }, h('button', { type: 'button', class: 'btn ghost', onclick: () => save('') }, 'Clear'), h('button', { type: 'button', class: 'btn ghost', onclick: () => m.close() }, 'Cancel'), h('button', { type: 'submit', class: 'btn primary' }, 'Save'))), { sticky: true });
+    setTimeout(() => input.focus(), 30);
   }
 
   pickColor(nb) {

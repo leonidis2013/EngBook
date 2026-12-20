@@ -128,6 +128,10 @@ export function openDb() {
     );
     CREATE INDEX IF NOT EXISTS hw_ch ON hw_samples(ch);
   `);
+  // v0.5.11: default name for new pages, per notebook
+  if (!db.prepare('PRAGMA table_info(notebooks)').all().some((c) => c.name === 'page_title')) {
+    db.exec("ALTER TABLE notebooks ADD COLUMN page_title TEXT NOT NULL DEFAULT ''");
+  }
   return db;
 }
 

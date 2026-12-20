@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.5.11 — 2026-12-20
+- **Default page name per notebook.** Notebook menu → **Default page name**. New pages in that notebook are named from it unless you type a name. Tokens: `{date}` (today), `{n}` (page number in the notebook), `{section}`, `{notebook}`. For example, "Sermon notes {date}" gives "Sermon notes 2026-12-20". The New page sheet shows the name it will use. Existing databases are upgraded automatically.
+
 ## 0.5.10 — 2026-12-20
 - **Clean highlighting.** A highlight drawn along a line becomes an even, straight band when you lift the pencil. On ruled pages it is centered on the line of text, so it doesn't spill into the lines above and below. Circles, scribbles and curves stay as drawn. Undo, or "show original", brings back what you drew.
 - **No dark spots.** Highlighters are painted solid on their own layer and laid on see-through in one go, so wobbles, overlaps and two highlights crossing never stack up darker. The highlight you're drawing looks the same as it will when it lands.

@@ -66,12 +66,15 @@ export function openNewPage(app, where = {}) {
     if (whereSel.value === '__new') {
       const nb = await createNotebook(app);
       if (nb) { nbId = nb.id; sectionId = null; }
-      fillWhere(); return;
+      fillWhere(); hintTitle(); return;
     }
     const [a, b] = whereSel.value.split('|'); nbId = a; sectionId = b || null;
+    hintTitle();
   });
 
   const title = h('input', { class: 'input', placeholder: 'Title (optional)', maxlength: 120 });
+  const hintTitle = () => { const d = app.defaultPageTitle(nbId, sectionId); title.placeholder = d ? `${d} (notebook default)` : 'Title (optional)'; };
+  hintTitle();
   const grid = h('div', { class: 'tpl-grid' });
   const drawGrid = () => grid.replaceChildren(...TEMPLATES.map((T) => {
     const st = T.style ? { ...T.style, size: T.style.size || size, orient } : defaultStyleFor(app, nbId, sectionId);

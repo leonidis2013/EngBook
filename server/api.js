@@ -22,7 +22,7 @@ const clean = {
 
 function rowNotebook(r) {
   return { id: r.id, name: r.name, color: r.color, stack: r.stack, defaultStyle: JSON.parse(r.default_style),
-    legend: JSON.parse(r.legend), sort: r.sort, archived: !!r.archived, createdAt: r.created_at, updatedAt: r.updated_at };
+    legend: JSON.parse(r.legend), pageTitle: r.page_title || '', sort: r.sort, archived: !!r.archived, createdAt: r.created_at, updatedAt: r.updated_at };
 }
 function rowSection(r) {
   return { id: r.id, notebookId: r.notebook_id, parentId: r.parent_id, name: r.name,
@@ -125,6 +125,7 @@ export function dataRoutes(db, { readBody, send, HttpError, broadcast }) {
           name: b.name !== undefined ? clean.str(b.name, 80) : undefined,
           color: b.color !== undefined ? clean.color(b.color) : undefined,
           stack: b.stack !== undefined ? clean.str(b.stack, 40) : undefined,
+          page_title: b.pageTitle !== undefined ? clean.str(b.pageTitle, 120) : undefined,
           default_style: clean.json(b.defaultStyle, {}),
           legend: clean.json(b.legend, []),
           sort: b.sort !== undefined ? Number(b.sort) || 0 : undefined,

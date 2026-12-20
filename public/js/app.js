@@ -1,6 +1,6 @@
 // EngBook — app shell: startup, sign-in, layout, top bar and wiring.
 // Copyright (c) 2026 Jerod Ulicki
-import { h, $, uid, toast, menu, askText, modal, debounce, fmtDate } from './util.js';
+import { h, $, uid, toast, menu, askText, modal, debounce, fmtDate , expandPageTitle } from './util.js';
 import { icon } from './icons.js';
 import { api } from './api.js';
 import { Store } from './store.js';
@@ -247,6 +247,15 @@ class App {
     if (this.narrow()) this.toggleSidebar(false);
   }
 
+  /** The notebook's default name for a new page, filled in ('' when the notebook has none). */
+  defaultPageTitle(nbId, sectionId) {
+    const t = this.store.tree;
+    const nb = t.notebooks.find((n) => n.id === nbId);
+    if (!nb?.pageTitle) return '';
+    const sec = t.sections.find((s) => s.id === sectionId);
+    return expandPageTitle(nb.pageTitle, { notebook: nb.name, section: sec?.name || '', n: t.pages.filter((p) => p.notebookId === nbId).length + 1 });
+  }
+
   async createPage(nbId, sectionId, title = '', styleOverride = null) {
     const t = this.store.tree;
     const sec = t.sections.find((s) => s.id === sectionId);
@@ -254,6 +263,7 @@ class App {
     const nb = t.notebooks.find((n) => n.id === nbId);
     const pick = styleOverride || [sec?.defaultStyle, parent?.defaultStyle, nb?.defaultStyle].find((s) => s && Object.keys(s).length) || this.prefs.get('defaultStyle');
     const style = { ...styleOf(pick), tb: { ...(styleOf(pick).tb), drawnBy: this.prefs.get('drawnBy') || undefined, date: fmtDate(Date.now()) } };
+    if (!title) title = this.defaultPageTitle(nbId, sectionId);
     const page = await this.store.mutate('page.create', { id: uid(), notebookId: nbId, sectionId: sectionId || null, title, style, tags: [], pinned: false, rev: 0 });
     await this.openPage(page.id);
     return page;
