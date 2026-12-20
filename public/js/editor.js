@@ -432,6 +432,21 @@ export class Editor {
     this.stopInertia();
     if (e.pointerType === 'pen') { const first = !this.pencilSeen; this.pencilSeen = true; this.cancelTouchGesture(); if (first && this.modeBtn) this.buildStrip(); }
 
+    // ---- swipe along the bottom edge to turn pages (one finger) ----
+    if (e.pointerType === 'touch') {
+      if (this.swipe && this.swipe.id !== e.pointerId) {
+        // a second finger: this is a pinch after all, hand the first finger to the gesture code
+        const f = this.swipe; this.swipe = null;
+        this.touches.set(f.id, { x: f.x, y: f.y, sx: f.sx, sy: f.sy });
+        this.gesture = { start: performance.now(), maxCount: 1, moved: true };
+      } else if (!this.swipe && this.touches.size === 0 && this.drawPointer == null && this.onSwipePage
+        && !(e.width > 90 || e.height > 90) && this.inSwipeZone(e)) {
+        this.live.setPointerCapture(e.pointerId);
+        this.swipe = { id: e.pointerId, sx: e.clientX, sy: e.clientY, x: e.clientX, y: e.clientY, t: performance.now(), done: false };
+        return;
+      }
+    }
+
     if (this.drawPointer == null && this.isDrawingPointer(e)) {
       this.live.setPointerCapture(e.pointerId);
       this.drawPointer = e.pointerId;
@@ -491,8 +506,20 @@ export class Editor {
     this.touches.clear(); this.gesture = null; this.pinch = null;
   }
 
+  /** The bottom edge of the page view (about 80 px) is the page-turning strip. */
+  inSwipeZone(e) {
+    const r = this.live.getBoundingClientRect();
+    return e.clientY > r.bottom - 80 && e.clientY <= r.bottom;
+  }
+
   onMove(e) {
     if (!this.meta) return;
+    if (this.swipe && e.pointerId === this.swipe.id) {
+      const sw = this.swipe; sw.x = e.clientX; sw.y = e.clientY;
+      const dx = sw.x - sw.sx, dy = sw.y - sw.sy;
+      if (!sw.done && Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.8) { sw.done = true; this.onSwipePage(dx < 0 ? 1 : -1); }
+      return;
+    }
     if (e.pointerId === this.drawPointer) { if (this.drawFinger) { this.drawFinger.x = e.clientX; this.drawFinger.y = e.clientY; } this.moveDraw(e); return; }
     if (e.pointerType === 'pen' || e.pointerType === 'mouse') { this.lastPos = this.toPage(e); this.updateReadoutSoon(); }
     if (this.mousePan && e.pointerType === 'mouse') {
@@ -559,6 +586,13 @@ export class Editor {
   }
 
   onUp(e, cancelled = false) {
+    if (this.swipe && e.pointerId === this.swipe.id) {
+      const sw = this.swipe; this.swipe = null;
+      const dx = e.clientX - sw.sx, dy = e.clientY - sw.sy, dt = performance.now() - sw.t;
+      // a quick flick counts even if it was short
+      if (!cancelled && !sw.done && Math.abs(dx) > 35 && dt < 300 && Math.abs(dx) > Math.abs(dy) * 1.8) this.onSwipePage(dx < 0 ? 1 : -1);
+      return;
+    }
     if (e.pointerId === this.drawPointer) {
       this.drawPointer = null;
       if (this.drawType === 'pen') this.lastPenUp = performance.now();

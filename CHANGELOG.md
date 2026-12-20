@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.5.12 — 2026-12-20
+- **Swipe to turn pages.** Swipe one finger left or right along the bottom edge of the page view (about the bottom 80 px) to go to the next or previous page in the notebook, in library order. A quick flick works too. The new page slides in, and a note shows "3 / 7 · page name". At the first or last page it says so. The Pencil still draws normally there, and two fingers still pinch and pan.
+
 ## 0.5.11 — 2026-12-20
 - **Default page name per notebook.** Notebook menu → **Default page name**. New pages in that notebook are named from it unless you type a name. Tokens: `{date}` (today), `{n}` (page number in the notebook), `{section}`, `{notebook}`. For example, "Sermon notes {date}" gives "Sermon notes 2026-12-20". The New page sheet shows the name it will use. Existing databases are upgraded automatically.
 

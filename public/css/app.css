@@ -415,3 +415,8 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 
 /* v0.5.8 room for the iPadOS window buttons (close / minimize / full screen) */
 html.winctl .topbar { padding-left: 88px; }
+
+/* v0.5.12 page turn when swiping along the bottom */
+.flip-next canvas { animation: flipIn 0.24s ease-out; --from: 40px; }
+.flip-prev canvas { animation: flipIn 0.24s ease-out; --from: -40px; }
+@keyframes flipIn { from { transform: translateX(var(--from)); opacity: 0.35; } to { transform: none; opacity: 1; } }

@@ -157,6 +157,7 @@ class App {
     this.root.replaceChildren(shell);
     this.library = new Library(this.sidebar, this);
     this.editor = new Editor(this.editorHost, this.store, this.prefs);
+    this.editor.onSwipePage = (dir) => this.flipPage(dir);
     this.editorHost.addEventListener('history', (e) => { this.undoBtn.disabled = !e.detail.undo; this.redoBtn.disabled = !e.detail.redo; });
     this.undoBtn.disabled = this.redoBtn.disabled = true;
     this.home = h('div', { class: 'home' });
@@ -194,6 +195,22 @@ class App {
   currentMeta() { return this.store.tree.pages.find((p) => p.id === this.currentPageId); }
 
   /** Pages of a notebook in reading order: loose pages, then each section (and its sub-sections). */
+  /** Swipe along the bottom: next (+1) or previous (-1) page in this notebook, in library order. */
+  async flipPage(dir) {
+    const meta = this.currentMeta();
+    if (!meta) return;
+    const order = this.notebookOrder(meta.notebookId);
+    const i = order.findIndex((p) => p.id === meta.id);
+    const next = order[i + dir];
+    if (!next) { toast(dir > 0 ? 'Last page in this notebook' : 'First page in this notebook', 'info', 1600); return; }
+    await this.openPage(next.id);
+    const host = this.editorHost;
+    host.classList.remove('flip-next', 'flip-prev'); void host.offsetWidth;
+    host.classList.add(dir > 0 ? 'flip-next' : 'flip-prev');
+    setTimeout(() => host.classList.remove('flip-next', 'flip-prev'), 260);
+    toast(`${i + dir + 1} / ${order.length} · ${next.title || 'Untitled'}`, 'info', 1400);
+  }
+
   notebookOrder(nbId) {
     const t = this.store.tree;
     const bySort = (a, b) => (a.sort - b.sort) || (a.createdAt - b.createdAt);
