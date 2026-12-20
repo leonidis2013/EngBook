@@ -199,6 +199,27 @@ export function measureSlant(strokeList) {
   return den ? num / den : 0;
 }
 
+const flatBox = (c) => c.x1 - c.x0 >= 4 && c.y1 - c.y0 <= Math.max(3.5, 0.3 * (c.x1 - c.x0));
+
+/** A dash, em dash or equals sign: every stroke is a short, flat, sideways line. */
+export function isDashLike(strokeList) {
+  return strokeList.length > 0 && strokeList.length <= 2 && strokeList.every((pts) => {
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (const p of pts) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
+    return flatBox({ x0, x1, y0, y1 });
+  });
+}
+
+/** Make each dash stroke level and centre the mark on centerY (null = just level it). */
+export function placeDash(strokeList, centerY) {
+  let out = strokeList.map((pts) => { const y = pts.reduce((a, p) => a + p[1], 0) / pts.length; return pts.map((p) => { const q = p.slice(); q[1] = r2(y); return q; }); });
+  if (centerY != null) {
+    const ys = out.map((pts) => pts[0][1]), mid = (Math.min(...ys) + Math.max(...ys)) / 2;
+    out = out.map((pts) => pts.map((p) => { const q = p.slice(); q[1] = r2(p[1] + centerY - mid); return q; }));
+  }
+  return out;
+}
+
 function clusters(strokeList) {
   // group strokes into letters by horizontal overlap
   const items = strokeList.map((pts, i) => {
@@ -255,7 +276,8 @@ export function cleanWord(strokeList, opts = {}) {
   const all = () => out.flat();
   const bottomOf = () => {
     const g = clusters(out);
-    return median(g.filter((c) => c.y1 - c.y0 > 3).map((c) => c.y1)) || Math.max(...all().map((p) => p[1]));
+    // dashes, equals signs and dots don't sit on the baseline, so they don't vote for it
+    return median(g.filter((c) => c.y1 - c.y0 > 3 && !flatBox(c)).map((c) => c.y1)) || Math.max(...all().map((p) => p[1]));
   };
 
   // 1. upright (or your own steady slant)

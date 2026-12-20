@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.5.13 — 2026-12-20
+- **Dashes in handwriting cleanup.** A dash (or em dash, or "=") written on its own is made level and placed at mid-letter height on the line you're writing, instead of being dropped onto the ruled line like an underscore. It no longer throws off where the next word sits. Inside a word (like "4-20") a dash no longer drags the word's baseline.
+
 ## 0.5.12 — 2026-12-20
 - **Swipe to turn pages.** Swipe one finger left or right along the bottom edge of the page view (about the bottom 80 px) to go to the next or previous page in the notebook, in library order. A quick flick works too. The new page slides in, and a note shows "3 / 7 · page name". At the first or last page it says so. The Pencil still draws normally there, and two fingers still pinch and pan.
 

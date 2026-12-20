@@ -8,7 +8,7 @@ import { TOOLS, PALETTE, LINE_WEIGHTS_MM, HIGHLIGHTER_MM, UNITS_PER_INCH, UNITS_
 import { drawBackground, canvasAdapter, pageSize, styleOf, TONE_COLORS, gridAt } from './backgrounds.js';
 import { recognize, snapShape, shapePoints, snapTargets, snapPoint, snapAngle, shapeName, shapeDistance, nearestEdge } from './shapes.js';
 import { makeDim, drawDim, hitDim, dimValue, defaultOffset, formatLength, parseLength, scaleOf } from './dims.js';
-import { smoothPoints, simplify, straightenStroke, cleanWord, isWriting } from './cleanup.js';
+import { smoothPoints, simplify, straightenStroke, cleanWord, isWriting, isDashLike, placeDash } from './cleanup.js';
 import { applyOpsToDoc } from './store.js';
 import { drawImageObj } from './assets.js';
 
@@ -1180,6 +1180,16 @@ export class Editor {
     const follow = L && L.pageId === this.doc.id && Date.now() - L.t < 45000
       && gb.minX > L.xEnd - 15 && gb.minX < L.xEnd + Math.max(160, rowH * 5)
       && Math.abs(gb.maxY - L.rawY) < Math.max(rowH * 0.95, (gb.maxY - gb.minY) * 0.9);
+    // A dash (or =) on its own sits at mid-letter height, not on the line, and doesn't move the line's baseline.
+    if (isDashLike(strokes.map((x) => x.pts))) {
+      const H = L?.h || rowH * 0.55;               // letter height: from the last word, or about half a row
+      const dashY = (gb.minY + gb.maxY) / 2;
+      const base = follow ? L.y : (cleanup.align !== false ? this.rowAt(dashY + H / 2) : null);
+      const fixed = placeDash(strokes.map((x) => x.pts), base != null ? base - H / 2 : null);
+      if (follow) { L.xEnd = gb.maxX; L.t = Date.now(); }
+      this.replaceGroup(strokes, fixed);
+      return;
+    }
     let landed = null;
     const alignY = (base) => {
       let t = null;
@@ -1197,7 +1207,12 @@ export class Editor {
       alignY,
     });
     if (landed == null) landed = gb.maxY;
-    this.lineAnchor = { pageId: this.doc.id, y: landed, rawY: gb.maxY, xEnd: gb.maxX, t: Date.now() };
+    this.lineAnchor = { pageId: this.doc.id, y: landed, rawY: gb.maxY, xEnd: gb.maxX, t: Date.now(), h: Math.min(rowH * 0.9, gb.maxY - gb.minY) };
+    this.replaceGroup(strokes, fixed);
+  }
+
+  /** Swap a word's strokes for their cleaned-up versions, as one undo step. */
+  replaceGroup(strokes, fixed) {
     if (!fixed) return;
     const replacements = strokes.map((s, i) => ({ ...s, id: uid(), pts: fixed[i], raw: s.raw || s.pts }));
     const ops = [...strokes.map((s) => ({ op: 'del', id: s.id })), ...replacements.map((s) => ({ op: 'add', stroke: s }))];
